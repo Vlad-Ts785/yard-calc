@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЯРД — Калькулятор перевозок</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a1628;--card:#13203a;--border:#1e3355;--text:#f0f4f8;--text2:#8899b4;--gold:#d4a843;--gold2:#f0d88a;--blue:#3b82f6;--green:#22c55e;--red:#ef4444;--shadow:0 4px 24px rgba(0,0,0,0.4)}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.hdr{background:rgba(10,22,40,0.95);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
+.hdr-l{display:flex;align-items:center;gap:14px}
+.hdr-lg{width:42px;height:42px;background:linear-gradient(135deg,#d4a843,#f0d88a,#b8912e);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:#0a1628;flex-shrink:0}
+.hdr-t h1{font-size:20px;font-weight:700}
+.hdr-t h1 span{background:linear-gradient(135deg,#d4a843,#f0d88a);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hdr-t .sub{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:2px}
+.hdr-badge{padding:4px 12px;background:rgba(212,168,67,0.1);border:1px solid rgba(212,168,67,0.2);border-radius:100px;font-size:11px;color:var(--gold);font-weight:500}
+.btn{padding:10px 22px;border:none;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s;display:inline-flex;align-items:center;gap:7px;font-family:inherit}
+.btn:hover{transform:translateY(-1px)}
+.btn-gold{background:linear-gradient(135deg,#d4a843,#f0d88a,#b8912e);color:#0a1628;box-shadow:0 4px 16px rgba(212,168,67,0.25)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--card)}
+.btn-sm{padding:7px 14px;font-size:12px;border-radius:8px}
+.main{max-width:1300px;margin:0 auto;padding:24px 28px;display:grid;grid-template-columns:1fr 360px;gap:24px}
+@media(max-width:1000px){.main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:var(--shadow);margin-bottom:20px}
+.ct{font-size:13px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-bottom:18px;display:flex;align-items:center;gap:8px}
+.fg{margin-bottom:16px}
+.fg label{display:block;font-size:12px;color:var(--text2);margin-bottom:5px;font-weight:500}
+.fg input,.fg select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:11px 15px;color:var(--text);font-size:14px;outline:none;font-family:inherit}
+.fg input:focus,.fg select:focus{border-color:var(--gold)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:600px){.fr,.fr3{grid-template-columns:1fr}}
+.ig{display:flex;gap:8px}
+.ig input{flex:1}
+#map{height:280px;border-radius:12px;border:1px solid var(--border);margin-bottom:14px;z-index:1}
+.rs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.rs-it{background:var(--bg);border-radius:10px;padding:12px;text-align:center}
+.rs-it .vl{font-size:22px;font-weight:700}
+.rs-it .lb{font-size:10px;color:var(--text2);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+.rc{background:linear-gradient(135deg,#0d1f2e,#13203a);border:1px solid #b8912e;border-radius:16px;padding:28px 24px;text-align:center;margin-bottom:20px}
+.rc .lb{font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:2px;font-weight:600}
+.rc .pr{font-size:48px;font-weight:900;margin:8px 0;background:linear-gradient(135deg,#d4a843,#f0d88a,#b8912e);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.rc .sub{font-size:13px;color:var(--text2)}
+.bd{background:var(--bg);border-radius:12px;padding:18px 20px;margin-bottom:20px}
+.bd table{width:100%;border-collapse:collapse;font-size:13px}
+.bd tr td{padding:7px 0;border-bottom:1px solid rgba(30,51,85,0.5)}
+.bd td:last-child{text-align:right;font-weight:600}
+.bd .tot td{font-size:16px;font-weight:800;color:var(--gold);padding-top:12px;border-top:2px solid #b8912e;border-bottom:none}
+.tt{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:14px}
+.tt-btn{padding:6px 14px;border-radius:100px;cursor:pointer;font-size:12px;font-weight:500;color:var(--text2);transition:all .2s;border:1px solid transparent;background:transparent;font-family:inherit}
+.tt-btn:hover{color:var(--text);border-color:var(--border)}
+.tt-btn.act{background:rgba(212,168,67,0.1);color:var(--gold);border-color:rgba(212,168,67,0.2)}
+.ti{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:11px 15px;margin-bottom:6px;cursor:pointer;transition:all .2s}
+.ti:hover{border-color:#b8912e;background:var(--card);transform:translateX(3px)}
+.ti .nm{font-weight:600;font-size:13px;color:var(--text)}
+.ti .sp{font-size:11px;color:var(--text2);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+.ti .sp span{background:rgba(212,168,67,0.06);padding:2px 8px;border-radius:4px;border:1px solid rgba(212,168,67,0.08)}
+.ts{max-height:380px;overflow-y:auto}
+.info{background:rgba(212,168,67,0.06);border:1px solid rgba(212,168,67,0.12);border-radius:10px;padding:14px 18px;margin-top:14px;font-size:12px;color:var(--text2);line-height:1.6}
+.info .gld{color:var(--gold);font-weight:600}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.toast{position:fixed;bottom:24px;right:24px;background:#166534;color:#fff;padding:14px 24px;border-radius:12px;font-size:14px;font-weight:600;z-index:999;transform:translateY(120px);opacity:0;transition:all .4s}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.err{background:#7f1d1d}
+.ac-wrap{position:relative}
+.ac-list{position:absolute;top:100%;left:0;right:0;background:var(--card);border:1px solid var(--border);border-radius:10px;max-height:200px;overflow-y:auto;z-index:99;display:none;box-shadow:var(--shadow)}
+.ac-list.show{display:block}
+.ac-it{padding:9px 14px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border)}
+.ac-it:hover{background:var(--card)}
+.ac-it .sub{font-size:11px;color:var(--text2)}
+.base-badge{padding:3px 10px;background:rgba(59,130,246,0.1);border:1px solid rgba(59,130,246,0.2);border-radius:6px;font-size:11px;color:#93c5fd;display:inline-block}
+</style>
+</head>
+<body>
+<div class="hdr">
+<div class="hdr-l">
+<div class="hdr-lg">Я</div>
+<div class="hdr-t"><h1><span>ЯРД</span> Калькулятор</h1><div class="sub">Стоимость перевозки · тралы и длинномеры · v1.3</div></div>
+</div>
+<div style="display:flex;gap:8px;align-items:center;">
+<span class="hdr-badge">⚡ v1.3</span>
+<button class="btn btn-ghost btn-sm" onclick="window.print()">🖨️</button>
+</div>
+</div>
+
+<div class="main">
+<div>
+<div class="card">
+<div class="ct"><span>📍</span> Маршрут</div>
+<div class="fg">
+<label>Откуда (погрузка)</label>
+<div class="ig">
+<div class="ac-wrap" style="flex:1;"><input type="text" id="loadAddr" placeholder="Например: Кострома..." oninput="geoc('load')"><div class="ac-list" id="loadAc"></div></div>
+<button class="btn btn-ghost btn-sm" onclick="getLoc('load')">📍</button>
+</div>
+</div>
+<div class="fg">
+<label>Куда (выгрузка)</label>
+<div class="ig">
+<div class="ac-wrap" style="flex:1;"><input type="text" id="unloadAddr" placeholder="Например: Санкт-Петербург..." oninput="geoc('unload')"><div class="ac-list" id="unloadAc"></div></div>
+<button class="btn btn-ghost btn-sm" onclick="swapAdr()">⇄</button>
+</div>
+</div>
+<div id="map"></div>
+<div style="background:var(--bg);border-radius:10px;padding:12px 16px;margin-bottom:14px;">
+<div style="font-size:11px;color:var(--text2);margin-bottom:6px;"><span class="base-badge">🏠 База: Домодедово (МО)</span></div>
+<div class="rs" style="gap:6px;">
+<div class="rs-it" style="padding:8px;"><div class="vl" id="stD1" style="font-size:16px;color:#60a5fa;">—</div><div class="lb" style="font-size:9px;">База→загрузка</div></div>
+<div class="rs-it" style="padding:8px;"><div class="vl" id="stD2" style="font-size:16px;color:var(--gold);">—</div><div class="lb" style="font-size:9px;">С грузом</div></div>
+<div class="rs-it" style="padding:8px;"><div class="vl" id="stD3" style="font-size:16px;color:#94a3b8;">—</div><div class="lb" style="font-size:9px;">Выгрузка→база</div></div>
+</div>
+</div>
+</div>
+
+<div class="card">
+<div class="ct"><span>📦</span> Груз и техника</div>
+<div class="fr3">
+<div class="fg"><label>Масса, т</label><input type="number" id="weight" value="33" min="0.1" step="0.5" oninput="onWChange()"></div>
+<div class="fg"><label>Длина, м</label><input type="number" id="len" value="6" min="0.5" step="0.5" oninput="calc()"></div>
+<div class="fg"><label>Ширина, м</label><input type="number" id="wid" value="2.5" min="0.5" step="0.1" oninput="calc()"></div>
+</div>
+<div class="fr">
+<div class="fg"><label>Высота, м</label><input type="number" id="hei" value="3" min="0.5" step="0.1" oninput="calc()"></div>
+<div class="fg"><label>Тип груза</label>
+<select id="cargoType" onchange="calc()">
+<option value="gabarit">✅ Габарит</option>
+<option value="negabarit" selected>⚠️ Негабарит</option>
+</select></div>
+</div>
+<div class="fr">
+<div class="fg"><label>Тип техники</label>
+<select id="vehType" onchange="vhCh()">
+<option value="tral">Трал</option>
+<option value="board">Длинномер</option>
+<option value="panel">Панелевоз</option>
+<option value="tral_crane">Трал под кран</option>
+<option value="korito">Трал-корыто</option>
+<option value="faymon">Faymonville</option>
+</select></div>
+<div class="fg" id="faymonGrp" style="display:none;">
+<label>Категория Faymonville</label>
+<select id="faymonCat" onchange="calc()">
+<option value="60-75">60-75 т</option>
+<option value="75-100">75-100 т</option>
+<option value="100-120">100-120 т</option>
+</select></div>
+<div class="fg"><label>Рейсов</label><input type="number" id="trips" value="1" min="1" step="1" oninput="calc()"></div>
+</div>
+<div class="info" id="coefInfo"></div>
+</div>
+
+<div class="card">
+<div class="ct"><span>🏗️</span> База техники</div>
+<input type="text" id="techSearch" placeholder="🔍 Поиск..." oninput="fltr()" style="padding-left:36px;width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:11px 15px 11px 36px;color:var(--text);font-size:14px;outline:none;font-family:inherit;margin-bottom:14px;">
+<div class="tt" id="techTabs">
+<button class="tt-btn act" onclick="fltr('all')">Всё</button>
+<button class="tt-btn" onclick="fltr('excavator')">Экскаваторы</button>
+<button class="tt-btn" onclick="fltr('drill')">Буровые</button>
+<button class="tt-btn" onclick="fltr('roller')">Катки</button>
+<button class="tt-btn" onclick="fltr('loader')">Погрузчики</button>
+<button class="tt-btn" onclick="fltr('bulldozer')">Бульдозеры</button>
+<button class="tt-btn" onclick="fltr('crane')">Краны</button>
+</div>
+<div class="ts" id="techList"></div>
+</div>
+</div>
+
+<div>
+<div class="rc">
+<div class="lb">💰 Стоимость перевозки (с НДС)</div>
+<div class="pr" id="totalPrice">0 ₽</div>
+<div class="sub" id="priceSub">Укажите маршрут и груз</div>
+<div style="display:flex;gap:8px;margin-top:16px;">
+<button class="btn btn-gold" onclick="saveCalc()" style="flex:1;justify-content:center;">💾 Сохранить</button>
+<button class="btn btn-ghost" onclick="genKP()" style="flex:1;justify-content:center;border-color:#b8912e;color:var(--gold2);">📄 КП</button>
+</div>
+</div>
+
+<div class="bd">
+<table>
+<tr><td>🚛 Техника</td><td id="bdType">—</td></tr>
+<tr><td>💰 Смена</td><td id="bdShift">0 ₽</td></tr>
+<tr><td>🔄 База→загрузка</td><td id="bdEmptyTo">0 ₽</td></tr>
+<tr><td>🛣 С грузом</td><td id="bdLoaded">0 ₽</td></tr>
+<tr><td>🔄 Выгрузка→база</td><td id="bdEmptyFrom">0 ₽</td></tr>
+<tr><td>📊 Коэффициенты</td><td id="bdCoef">×1.0</td></tr>
+<tr><td>🚨 Сопровождение</td><td id="bdNeg">0 ₽</td></tr>
+<tr class="tot"><td>💰 ИТОГО</td><td id="bdTotal">0 ₽</td></tr>
+</table>
+</div>
+
+<div class="card" style="margin-top:0;">
+<div class="ct"><span>📜</span> История расчётов</div>
+<div id="histList" style="max-height:300px;overflow-y:auto;"></div>
+</div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var APP_VER = 'v1.3';
+var BASE = { lat: 55.4100, lng: 37.7700, name: 'Домодедово (МО)' };
+var P = {
+    board:{n:'Длинномер',s:28000,km:120,emptyKm:120,maxW:20},
+    panel:{n:'Панелевоз',s:28000,km:120,emptyKm:120,maxW:20},
+    tral:{n:'Трал до 20т',s:25000,km:120,emptyKm:120},
+    tral_c:{n:'Трал под кран',s:28000,km:120,emptyKm:120},
+    t20:{n:'Трал 20-25т',s:30000,km:130,emptyKm:120},
+    t25:{n:'Трал 25-34т',s:43000,km:190,emptyKm:120},
+    t35:{n:'Трал 35-44т',s:46000,km:250,emptyKm:120},
+    t45:{n:'Трал 45-49т',s:50000,km:280,emptyKm:120},
+    t50:{n:'Трал 50-59т',s:60000,km:350,emptyKm:120}
+};
+var FAR_LIMIT=400,FAR_SHIFT=30000,K_COEF=1.5,OV_COEF=2,EMPTY_RATE=120;
+function escortRate(d){if(d<=500)return 30000;if(d<=1000)return rn(d*60);return rn(d*55);}
+function rn(v){if(!v||v===0)return 0;var s=v<0?-1:1,n=Math.abs(v);if(n<1000)return s*Math.round(n/100)*100;if(n<10000)return s*Math.round(n/500)*500;if(n<100000)return s*Math.round(n/1000)*1000;if(n<1000000)return s*Math.round(n/5000)*5000;return s*Math.round(n/10000)*10000;}
+
+var TECH=[
+{n:'Hitachi ZX330-5G',g:'excavator',w:33.5,l:11.15,d:3.19,h:3.15,m:'33.5 т'},{n:'Hitachi ZX470-5G',g:'excavator',w:47.5,l:12.0,d:3.36,h:3.6,m:'47.5 т'},{n:'Hitachi ZX490LCH-5G',g:'excavator',w:49.5,l:12.1,d:3.36,h:3.6,m:'49.5 т'},{n:'Hitachi ZX690LCH-5G',g:'excavator',w:68.8,l:12.9,d:3.55,h:3.85,m:'68.8 т'},{n:'Komatsu PC300-8',g:'excavator',w:31.5,l:10.8,d:3.19,h:3.2,m:'31.5 т'},{n:'Komatsu PC350-8',g:'excavator',w:34.5,l:11.2,d:3.19,h:3.24,m:'34.5 т'},{n:'Komatsu PC400-8',g:'excavator',w:42.5,l:11.9,d:3.3,h:3.5,m:'42.5 т'},{n:'Komatsu PC450-8',g:'excavator',w:45.5,l:12.0,d:3.36,h:3.55,m:'45.5 т'},{n:'Komatsu PC490-10',g:'excavator',w:49.0,l:12.2,d:3.36,h:3.6,m:'49 т'},{n:'Komatsu PC650-8',g:'excavator',w:65.0,l:12.8,d:3.65,h:3.8,m:'65 т'},{n:'Caterpillar 330D2',g:'excavator',w:33.2,l:10.9,d:3.19,h:3.22,m:'33.2 т'},{n:'Caterpillar 336D2',g:'excavator',w:36.0,l:11.3,d:3.2,h:3.28,m:'36 т'},{n:'Caterpillar 345D2',g:'excavator',w:45.0,l:12.0,d:3.36,h:3.6,m:'45 т'},{n:'Caterpillar 374D2',g:'excavator',w:74.0,l:13.1,d:3.8,h:3.9,m:'74 т'},{n:'Caterpillar 390D2',g:'excavator',w:90.0,l:13.8,d:3.9,h:4.1,m:'90 т'},{n:'Volvo EC480DL',g:'excavator',w:48.5,l:12.0,d:3.36,h:3.6,m:'48.5 т'},{n:'Hyundai R330LC-9S',g:'excavator',w:33.0,l:10.9,d:3.19,h:3.2,m:'33 т'},{n:'XCMG XE335CA',g:'excavator',w:33.5,l:11.1,d:3.2,h:3.22,m:'33.5 т'},{n:'XCMG XE490CA',g:'excavator',w:49.0,l:12.2,d:3.36,h:3.6,m:'49 т'},{n:'Liebherr R934',g:'excavator',w:32.0,l:10.8,d:3.19,h:3.2,m:'32 т'},{n:'Liebherr R944',g:'excavator',w:44.0,l:11.9,d:3.3,h:3.5,m:'44 т'},{n:'Liebherr R954',g:'excavator',w:55.0,l:12.4,d:3.4,h:3.7,m:'55 т'},{n:'Liebherr R964',g:'excavator',w:65.0,l:12.8,d:3.6,h:3.8,m:'65 т'},{n:'JCB 3CX',g:'excavator',w:8.5,l:5.8,d:2.35,h:3.6,m:'8.5 т'},
+{n:'Liebherr LB 16',g:'drill',w:38.0,l:12.5,d:3.0,h:3.5,m:'Бур 38 т'},{n:'Liebherr LB 20',g:'drill',w:42.0,l:13.0,d:3.1,h:3.6,m:'Бур 42 т'},{n:'Liebherr LB 24',g:'drill',w:48.0,l:13.5,d:3.2,h:3.7,m:'Бур 48 т'},{n:'Liebherr LB 28',g:'drill',w:55.0,l:14.0,d:3.3,h:3.8,m:'Бур 55 т'},{n:'Liebherr LB 32',g:'drill',w:65.0,l:14.5,d:3.4,h:3.9,m:'Бур 65 т'},{n:'Liebherr LB 35',g:'drill',w:72.0,l:15.0,d:3.5,h:4.0,m:'Бур 72 т'},{n:'Liebherr LB 44',g:'drill',w:85.0,l:15.5,d:3.6,h:4.1,m:'Бур 85 т'},{n:'Casagrande C6',g:'drill',w:35.0,l:12.0,d:3.0,h:3.5,m:'Бур 35 т'},{n:'Casagrande C10',g:'drill',w:45.0,l:13.0,d:3.2,h:3.7,m:'Бур 45 т'},{n:'Casagrande C12',g:'drill',w:52.0,l:13.5,d:3.3,h:3.8,m:'Бур 52 т'},{n:'Casagrande C16',g:'drill',w:60.0,l:14.0,d:3.4,h:3.9,m:'Бур 60 т'},{n:'Casagrande C20',g:'drill',w:70.0,l:14.5,d:3.5,h:4.0,m:'Бур 70 т'},{n:'Casagrande C25',g:'drill',w:88.0,l:15.5,d:3.7,h:4.2,m:'Бур 88 т'},{n:'Junttan PM20',g:'drill',w:32.0,l:11.5,d:2.9,h:3.4,m:'Бур 32 т'},{n:'Junttan PM25',g:'drill',w:42.0,l:12.5,d:3.1,h:3.6,m:'Бур 42 т'},{n:'Junttan PM28',g:'drill',w:48.0,l:13.0,d:3.2,h:3.7,m:'Бур 48 т'},{n:'Junttan PM30',g:'drill',w:55.0,l:13.5,d:3.3,h:3.8,m:'Бур 55 т'},{n:'Junttan PM35',g:'drill',w:62.0,l:14.0,d:3.4,h:3.9,m:'Бур 62 т'},{n:'Junttan PM40',g:'drill',w:72.0,l:14.5,d:3.5,h:4.0,m:'Бур 72 т'},{n:'Junttan PM45',g:'drill',w:80.0,l:15.0,d:3.6,h:4.1,m:'Бур 80 т'},{n:'Bauer BG 15',g:'drill',w:35.0,l:12.0,d:3.0,h:3.5,m:'Бур 35 т'},{n:'Bauer BG 20',g:'drill',w:42.0,l:12.8,d:3.1,h:3.6,m:'Бур 42 т'},{n:'Bauer BG 24',g:'drill',w:50.0,l:13.5,d:3.2,h:3.7,m:'Бур 50 т'},{n:'Bauer BG 28',g:'drill',w:60.0,l:14.0,d:3.4,h:3.9,m:'Бур 60 т'},{n:'Bauer BG 36',g:'drill',w:75.0,l:15.0,d:3.6,h:4.1,m:'Бур 75 т'},{n:'Bauer BG 40',g:'drill',w:85.0,l:15.5,d:3.7,h:4.2,m:'Бур 85 т'},{n:'Bauer BG 50',g:'drill',w:110.0,l:16.5,d:3.9,h:4.5,m:'Бур 110 т'},{n:'XCMG XR220',g:'drill',w:45.0,l:13.0,d:3.2,h:3.7,m:'Бур 45 т'},{n:'XCMG XR280',g:'drill',w:55.0,l:13.5,d:3.3,h:3.8,m:'Бур 55 т'},{n:'XCMG XR320',g:'drill',w:62.0,l:14.0,d:3.4,h:3.9,m:'Бур 62 т'},{n:'XCMG XR360',g:'drill',w:70.0,l:14.5,d:3.5,h:4.0,m:'Бур 70 т'},{n:'XCMG XR400',g:'drill',w:80.0,l:15.0,d:3.6,h:4.1,m:'Бур 80 т'},
+{n:'HAMM HD+ 110',g:'roller',w:11.5,l:5.5,d:2.2,h:3.0,m:'Вибро 11.5 т'},{n:'HAMM HD+ 120',g:'roller',w:13.0,l:5.8,d:2.3,h:3.1,m:'Вибро 13 т'},{n:'HAMM 3412',g:'roller',w:16.0,l:6.0,d:2.4,h:3.2,m:'Вибро 16 т'},{n:'HAMM 3516',g:'roller',w:18.5,l:6.2,d:2.5,h:3.3,m:'Вибро 18.5 т'},{n:'BOMAG BW 177',g:'roller',w:10.5,l:5.2,d:2.1,h:2.9,m:'Вибро 10.5 т'},{n:'BOMAG BW 203',g:'roller',w:14.0,l:5.8,d:2.3,h:3.1,m:'Вибро 14 т'},{n:'BOMAG BW 226',g:'roller',w:18.0,l:6.2,d:2.5,h:3.3,m:'Вибро 18 т'},{n:'Dynapac CA 2500',g:'roller',w:12.0,l:5.5,d:2.2,h:3.0,m:'Вибро 12 т'},{n:'Dynapac CA 3500',g:'roller',w:15.0,l:5.8,d:2.4,h:3.2,m:'Вибро 15 т'},{n:'Dynapac CA 4500',g:'roller',w:18.0,l:6.0,d:2.5,h:3.3,m:'Вибро 18 т'},{n:'Caterpillar CS54',g:'roller',w:11.5,l:5.4,d:2.2,h:3.0,m:'Вибро 11.5 т'},{n:'Caterpillar CS64',g:'roller',w:14.0,l:5.8,d:2.3,h:3.1,m:'Вибро 14 т'},{n:'Caterpillar CS76',g:'roller',w:17.5,l:6.0,d:2.5,h:3.3,m:'Вибро 17.5 т'},{n:'XCMG XS143',g:'roller',w:14.0,l:5.6,d:2.3,h:3.1,m:'Грунт 14 т'},{n:'XCMG XS183',g:'roller',w:18.0,l:6.0,d:2.5,h:3.3,m:'Грунт 18 т'},{n:'XCMG XS223',g:'roller',w:22.0,l:6.2,d:2.6,h:3.4,m:'Грунт 22 т'},{n:'XCMG XS263',g:'roller',w:26.0,l:6.5,d:2.7,h:3.5,m:'Грунт 26 т'},
+{n:'XCMG LW500KN',g:'loader',w:17.5,l:8.2,d:2.9,h:3.45,m:'17.5 т'},{n:'XCMG LW600KN',g:'loader',w:20.0,l:8.5,d:3.0,h:3.5,m:'20 т'},{n:'Caterpillar 966K',g:'loader',w:24.0,l:8.8,d:3.1,h:3.5,m:'24 т'},{n:'Caterpillar 980K',g:'loader',w:30.0,l:9.3,d:3.25,h:3.6,m:'30 т'},{n:'Volvo L120H',g:'loader',w:21.0,l:8.6,d:3.0,h:3.5,m:'21 т'},{n:'Volvo L180H',g:'loader',w:30.0,l:9.3,d:3.2,h:3.6,m:'30 т'},
+{n:'Caterpillar D6T',g:'bulldozer',w:20.0,l:5.6,d:3.2,h:3.15,m:'20 т'},{n:'Caterpillar D8T',g:'bulldozer',w:38.0,l:6.5,d:3.5,h:3.5,m:'38 т'},{n:'Caterpillar D9T',g:'bulldozer',w:48.0,l:6.8,d:3.7,h:3.7,m:'48 т'},{n:'Caterpillar D10T',g:'bulldozer',w:65.0,l:7.3,d:4.0,h:4.0,m:'65 т'},{n:'Komatsu D85-21',g:'bulldozer',w:27.0,l:6.0,d:3.3,h:3.2,m:'27 т'},{n:'Komatsu D375-5',g:'bulldozer',w:68.0,l:7.4,d:4.0,h:4.0,m:'68 т'},{n:'SHANTUI SD22',g:'bulldozer',w:23.5,l:5.8,d:3.25,h:3.2,m:'23.5 т'},{n:'SHANTUI SD32',g:'bulldozer',w:36.0,l:6.4,d:3.5,h:3.5,m:'36 т'},
+{n:'XCMG XCA70',g:'crane',w:45.0,l:14.0,d:2.8,h:3.8,m:'А/к 70 т'},{n:'Liebherr LTM 1050',g:'crane',w:42.0,l:12.5,d:2.8,h:3.75,m:'А/к 50 т'},{n:'Liebherr LTM 1070',g:'crane',w:52.0,l:13.5,d:2.9,h:3.8,m:'А/к 70 т'},{n:'Tadano GR-800EX',g:'crane',w:51.5,l:14.4,d:3.3,h:3.8,m:'Гус. 80 т'},{n:'Tadano GR-1000EX',g:'crane',w:65.0,l:15.0,d:3.4,h:3.85,m:'Гус. 100 т'}
+];
+
+var map,mL,mU,mBase,layerBase=null,layerLoad=null,layerUnload=null,lc=null,uc=null;
+var d1=0,d2=0,d3=0,running=0,hist=JSON.parse(localStorage.getItem('ycH')||'[]'),gT=null;
+
+function initMap(){
+    map=L.map('map',{zoomControl:false}).setView([55.76,37.62],11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18}).addTo(map);
+    L.control.zoom({position:'bottomright'}).addTo(map);
+    mBase=L.marker([BASE.lat,BASE.lng],{icon:ic('#3b82f6')}).addTo(map).bindPopup('🏠 База: '+BASE.name);
+    map.on('click',function(e){
+        if(!lc){setP('load',e.latlng);revG(e.latlng,'load');}
+        else if(!uc){setP('unload',e.latlng);revG(e.latlng,'unload');}
+        else{clrP();setP('load',e.latlng);revG(e.latlng,'load');}
+    });
+}
+function ic(c){return L.divIcon({html:'<div style="width:18px;height:18px;background:'+c+';border:3px solid #fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.6);"></div>',iconSize:[18,18],iconAnchor:[9,9],className:''});}
+function setP(t,p){
+    if(t==='load'){lc=p;if(mL)map.removeLayer(mL);mL=L.marker(p,{icon:ic('#d4a843')}).addTo(map).bindPopup('Погрузка').openPopup();}
+    else{uc=p;if(mU)map.removeLayer(mU);mU=L.marker(p,{icon:ic('#ef4444')}).addTo(map).bindPopup('Выгрузка').openPopup();}
+    routeAll();
+}
+function clrP(){
+    if(mL){map.removeLayer(mL);mL=null;}if(mU){map.removeLayer(mU);mU=null;}
+    if(layerBase){map.removeLayer(layerBase);layerBase=null;}if(layerLoad){map.removeLayer(layerLoad);layerLoad=null;}if(layerUnload){map.removeLayer(layerUnload);layerUnload=null;}
+    lc=null;uc=null;d1=0;d2=0;d3=0;
+    document.getElementById('stD1').textContent='—';document.getElementById('stD2').textContent='—';document.getElementById('stD3').textContent='—';
+    calc();
+}
+function swapAdr(){
+    var a=document.getElementById('loadAddr'),b=document.getElementById('unloadAddr'),t=a.value;a.value=b.value;b.value=t;
+    var tp=lc;lc=uc;uc=tp;
+    if(mL){map.removeLayer(mL);mL=null;}if(mU){map.removeLayer(mU);mU=null;}
+    if(lc)mL=L.marker(lc,{icon:ic('#d4a843')}).addTo(map).bindPopup('Погрузка');
+    if(uc)mU=L.marker(uc,{icon:ic('#ef4444')}).addTo(map).bindPopup('Выгрузка');
+    routeAll();
+}
+
+// ===== OSRM ДЛЯ ТРЁХ СЕГМЕНТОВ =====
+async function osrmRoute(c1, c2, callback) {
+    var url = 'https://router.project-osrm.org/route/v1/driving/'+c1.lng+','+c1.lat+';'+c2.lng+','+c2.lat+'?overview=full&geometries=geojson';
+    try {
+        var r = await fetch(url), d = await r.json();
+        if (d.code !== 'Ok' || !d.routes || !d.routes[0]) {
+            callback(null, 0);
+            return;
+        }
+        var rt = d.routes[0];
+        var dist = Math.round(rt.distance / 1000);
+        var geojson = rt.geometry;
+        callback(geojson, dist);
+    } catch(e) {
+        callback(null, 0);
+    }
+}
+
+var seg1Done = false, seg2Done = false, seg3Done = false;
+
+function routeAll() {
+    if (!lc || !uc) return;
+    running = 3;
+    seg1Done = false; seg2Done = false; seg3Done = false;
+    if (layerBase) { map.removeLayer(layerBase); layerBase = null; }
+    if (layerLoad) { map.removeLayer(layerLoad); layerLoad = null; }
+    if (layerUnload) { map.removeLayer(layerUnload); layerUnload = null; }
+    document.getElementById('stD1').textContent = '⏳';
+    document.getElementById('stD2').textContent = '⏳';
+    document.getElementById('stD3').textContent = '⏳';
+    
+    // Сегмент 1: База → Погрузка (порожний)
+    osrmRoute(BASE, lc, function(geo, km) {
+        d1 = km;
+        document.getElementById('stD1').textContent = km || '—';
+        if (geo) {
+            layerBase = L.geoJSON(geo, { style: { color: '#60a5fa', weight: 2.5, dashArray: '6,6', opacity: 0.8 } }).addTo(map);
+        }
+        seg1Done = true;
+        checkAllDone();
+    });
+    
+    // Сегмент 2: Погрузка → Выгрузка (с грузом)
+    osrmRoute(lc, uc, function(geo, km) {
+        d2 = km;
+        document.getElementById('stD2').textContent = km || '—';
+        if (geo) {
+            layerLoad = L.geoJSON(geo, { style: { color: '#d4a843', weight: 4, opacity: 0.9 } }).addTo(map);
+        }
+        seg2Done = true;
+        checkAllDone();
+    });
+    
+    // Сегмент 3: Выгрузка → База (порожний обратно)
+    osrmRoute(uc, BASE, function(geo, km) {
+        d3 = km;
+        document.getElementById('stD3').textContent = km || '—';
+        if (geo) {
+            layerUnload = L.geoJSON(geo, { style: { color: '#94a3b8', weight: 2.5, dashArray: '6,6', opacity: 0.8 } }).addTo(map);
+        }
+        seg3Done = true;
+        checkAllDone();
+    });
+}
+
+function checkAllDone() {
+    if (seg1Done && seg2Done && seg3Done) {
+        // Fit bounds по всем трём маршрутам
+        var allBounds = [];
+        if (layerBase) allBounds.push(layerBase.getBounds());
+        if (layerLoad) allBounds.push(layerLoad.getBounds());
+        if (layerUnload) allBounds.push(layerUnload.getBounds());
+        if (allBounds.length > 0) {
+            var full = allBounds[0];
+            for (var i = 1; i < allBounds.length; i++) {
+                full = full.extend(allBounds[i]);
+            }
+            map.fitBounds(full.pad(0.08));
+        }
+        calc();
+    }
+}
+
+// ===== ГЕО =====
+function geoc(t){
+    clearTimeout(gT);var inp=document.getElementById(t==='load'?'loadAddr':'unloadAddr'),lst=document.getElementById(t==='load'?'loadAc':'unloadAc');
+    if(inp.value.length<3){lst.classList.remove('show');return;}
+    gT=setTimeout(async function(){try{var r=await fetch('https://nominatim.openstreetmap.org/search?format=json&q='+encodeURIComponent(inp.value)+'&limit=5&countrycodes=ru');var d=await r.json();lst.innerHTML='';if(!d.length){lst.classList.remove('show');return;}d.forEach(function(p){var el=document.createElement('div');el.className='ac-it';var ps=p.display_name.split(',');el.innerHTML=ps[0]+' <span class="sub">'+ps.slice(1,3).join(',')+'</span>';el.onclick=function(){inp.value=ps[0];lst.classList.remove('show');setP(t,L.latLng(p.lat,p.lon));};lst.appendChild(el);});lst.classList.add('show');}catch(e){}},500);
+}
+async function revG(p,t){try{var r=await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+p.lat+'&lon='+p.lng+'&accept-language=ru');var d=await r.json();if(d&&d.display_name){var a=d.display_name.split(',').slice(0,3).join(',');document.getElementById(t==='load'?'loadAddr':'unloadAddr').value=a;}}catch(e){}}
+function getLoc(t){if(!navigator.geolocation){toast('Геолокация недоступна',1);return;}navigator.geolocation.getCurrentPosition(function(p){setP(t,L.latLng(p.coords.latitude,p.coords.longitude));},function(){toast('Не удалось',1);});}
+function fltr(g){if(g){document.querySelectorAll('.tt-btn').forEach(function(el){el.classList.remove('act');});event.target.classList.add('act');}var s=document.getElementById('techSearch').value.toLowerCase(),ag=g||'all',f=TECH;if(ag!=='all')f=f.filter(function(t){return t.g===ag;});if(s)f=f.filter(function(t){return t.n.toLowerCase().indexOf(s)>=0;});var c=document.getElementById('techList');if(!f.length){c.innerHTML='<p style="color:var(--text2);text-align:center;padding:20px;font-size:13px;">Ничего не найдено</p>';return;}c.innerHTML=f.map(function(t){var idx=TECH.indexOf(t);return '<div class="ti" onclick="selTech('+idx+')"><div class="nm">'+t.n+'</div><div class="sp"><span>'+t.w+' т</span><span>'+t.l+'×'+t.d+'×'+t.h+' м</span><span>'+t.m+'</span></div></div>';}).join('');}
+function selTech(i){if(i<0||i>=TECH.length)return;var t=TECH[i];document.getElementById('weight').value=t.w;document.getElementById('len').value=t.l;document.getElementById('wid').value=t.d;document.getElementById('hei').value=t.h;document.getElementById('vehType').value=t.w>59?'faymon':'tral';document.getElementById('cargoType').value=(t.l>13.6||t.d>2.55||t.h>4)?'negabarit':'gabarit';vhCh();calc();toast('Загружено: '+t.n);}
+function onWChange(){var w=+document.getElementById('weight').value||0;if(w>20&&document.getElementById('vehType').value==='board'){document.getElementById('vehType').value='tral';toast('⚠️ Длинномер только до 20 т');}if(w>20&&document.getElementById('vehType').value==='panel'){document.getElementById('vehType').value='tral';toast('⚠️ Панелевоз только до 20 т');}calc();}
+function vhCh(){document.getElementById('faymonGrp').style.display=document.getElementById('vehType').value==='faymon'?'block':'none';onWChange();}
+function calc(){
+    var w=+document.getElementById('weight').value||0,ln=+document.getElementById('len').value||0,wh=+document.getElementById('wid').value||0,h=+document.getElementById('hei').value||0;
+    var neg=document.getElementById('cargoType').value==='negabarit',vt=document.getElementById('vehType').value,trips=+document.getElementById('trips').value||1,over=(ln>17||wh>4||h>4.5);
+    var isMsk=(d1<=15&&d2<=15&&d3<=15);
+    var rate=null;
+    if(vt==='board')rate=P.board;else if(vt==='panel')rate=P.panel;else if(vt==='tral_crane')rate=P.tral_c;else if(vt==='korito')rate=P.tral;
+    else if(vt==='tral'){if(w<=20)rate=P.tral;else if(w<=25)rate=P.t20;else if(w<=34)rate=P.t25;else if(w<=44)rate=P.t35;else if(w<=49)rate=P.t45;else if(w<=59)rate=P.t50;else{toast('Для >59 т нужен Faymonville',1);return;}}
+    else if(vt==='faymon'){var cat=document.getElementById('faymonCat').value,pr=cat==='60-75'?1500:cat==='75-100'?1700:2000;rate={n:'Faymonville '+cat+' т',s:rn(w*pr),km:cat==='60-75'?500:cat==='75-100'?700:1000,emptyKm:200,isF:true};}
+    if(!rate)return;
+    var shift=rate.s,kmRate=rate.km,emptyRate=rate.emptyKm||EMPTY_RATE,mskOnly=isMsk,isFar=d2>FAR_LIMIT;
+    if(!mskOnly&&isFar&&!rate.isF)shift=FAR_SHIFT;shift=rn(shift);
+    var e1=0,ld=0,e2=0;
+    if(!mskOnly){e1=rn(d1*emptyRate);ld=rn(d2*kmRate);e2=rn(d3*emptyRate);}
+    var coef=1,coefs=[];if(vt==='korito'){coef*=K_COEF;coefs.push('×1.5 корыто');}if(over){coef*=OV_COEF;coefs.push('×2 сверхгабарит');}
+    var esc=0;if(neg&&!mskOnly)esc=escortRate(d2);
+    var sub=rn(shift*coef)+e1+ld+e2+esc,total=rn(sub*trips);
+    document.getElementById('totalPrice').textContent=total?total.toLocaleString()+' ₽':'0 ₽';
+    document.getElementById('priceSub').innerHTML=(mskOnly?'🏙️ Москва/МО':(isFar?'🚛 Дальний':'📍 Регион'))+' · 🏠 '+BASE.name+(mskOnly?'':' · '+d2+' км с грузом');
+    document.getElementById('bdType').textContent=rate.n||'Трал';
+    document.getElementById('bdShift').textContent=(mskOnly?shift*coef:shift).toLocaleString()+' ₽'+(isFar?' (дальний)':'');
+    document.getElementById('bdEmptyTo').textContent=mskOnly?'Входит в смену':e1.toLocaleString()+' ₽ ('+d1+' км)';
+    document.getElementById('bdLoaded').textContent=mskOnly?'Входит в смену':ld.toLocaleString()+' ₽ ('+d2+' км × '+kmRate+' ₽)';
+    document.getElementById('bdEmptyFrom').textContent=mskOnly?'Входит в смену':e2.toLocaleString()+' ₽ ('+d3+' км)';
+    document.getElementById('bdCoef').textContent=coef===1?'×1.0':'×'+coef+' ('+coefs.join(', ')+')';
+    document.getElementById('bdNeg').textContent=esc?esc.toLocaleString()+' ₽':'0 ₽';
+    document.getElementById('bdTotal').textContent=total.toLocaleString()+' ₽';
+    var info='';
+    if(mskOnly)info+='<span class="gld">🏙️ Москва/МО</span> — смена, километраж не считается<br>';
+    else{
+        info+='<span class="gld">🏠 База → загрузка</span> '+d1+' км порожний = '+e1.toLocaleString()+' ₽<br>';
+        info+='<span class="gld">📊 '+d2+' км с грузом</span> ('+kmRate+' ₽/км) = '+ld.toLocaleString()+' ₽<br>';
+        info+='<span class="gld">🔄 Выгрузка → база</span> '+d3+' км порожний = '+e2.toLocaleString()+' ₽<br>';
+        if(isFar)info+='<span class="gld">🚛 Дальний рейс (>'+FAR_LIMIT+' км)</span> смена '+FAR_SHIFT.toLocaleString()+' ₽<br>';
+    }
+    if(neg&&!mskOnly){info+='<span class="gld">🚨 Сопровождение</span> ';if(d2<=500)info+='фикс 30 000 ₽';else if(d2<=1000)info+=d2+' км × 60 ₽ = '+esc.toLocaleString()+' ₽';else info+=d2+' км × 55 ₽ = '+esc.toLocaleString()+' ₽';info+='<br>';}
+    if(over)info+='<span class="gld">⚠️ Сверхгабарит</span> ×2<br>';if(vt==='korito')info+='<span class="gld">🔧 Корыто</span> ×1.5<br>';if(rate.isF)info+='<span class="gld">🏗️ Faymonville</span> свои ставки<br>';
+    info+='<span>✓ Цены с НДС · '+APP_VER+'</span>';
+    document.getElementById('coefInfo').innerHTML=info;
+}
+function saveCalc(){var e={id:Date.now(),dt:new Date().toLocaleString('ru-RU'),load:document.getElementById('loadAddr').value||'—',unload:document.getElementById('unloadAddr').value||'—',dist:d2,w:document.getElementById('weight').value,total:document.getElementById('totalPrice').textContent};hist.unshift(e);if(hist.length>30)hist.pop();localStorage.setItem('ycH',JSON.stringify(hist));rendH();toast('✅ Сохранён');}
+function delCalc(id){if(!confirm('Удалить?'))return;hist=hist.filter(function(e){return e.id!==id;});localStorage.setItem('ycH',JSON.stringify(hist));rendH();toast('🗑️ Удалён');}
+function rendH(){var c=document.getElementById('histList');if(!hist.length){c.innerHTML='<p style="color:var(--text2);text-align:center;padding:30px 0;">Нет сохранённых расчётов</p>';return;}c.innerHTML=hist.map(function(h){return '<div class="ti" onclick="loadH('+h.id+')" style="position:relative;"><div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--gold);font-size:13px;">'+h.total+'</strong><button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();delCalc('+h.id+')" style="padding:2px 6px;font-size:10px;">✕</button></div><div style="font-size:12px;color:var(--text2);">'+h.dist+' км · '+h.w+' т · '+(h.load||'').substring(0,20)+'...</div><div style="font-size:10px;color:var(--text2);margin-top:2px;">'+h.dt+'</div></div>';}).join('');}
+function loadH(id){var h=hist.find(function(e){return e.id===id;});if(!h)return;document.getElementById('loadAddr').value=h.load||'';document.getElementById('unloadAddr').value=h.unload||'';toast('📂 Загружен');}
+function toast(m,e){var t=document.getElementById('toast');t.textContent=m;t.className='toast'+(e?' err':'');t.classList.add('show');setTimeout(function(){t.classList.remove('show');},3000);}
+function genKP(){
+    var w=document.getElementById('weight').value||'—',ln=document.getElementById('len').value||'—',wh=document.getElementById('wid').value||'—',h=document.getElementById('hei').value||'—';
+    var la=document.getElementById('loadAddr').value||'—',ua=document.getElementById('unloadAddr').value||'—',total=document.getElementById('totalPrice').textContent||'—';
+    var vm={tral:'Трал',board:'Длинномер',panel:'Панелевоз',tral_crane:'Трал под кран',korito:'Трал-корыто',faymon:'Faymonville'};
+    var vt=vm[document.getElementById('vehType').value]||'Трал',neg=document.getElementById('cargoType').value==='negabarit';
+    var dt=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}),num=Math.floor(Math.random()*900+100);
+    var rt='База '+BASE.name+' → '+la+' → '+ua+' (порожний '+d1+' км + груз '+d2+' км + порожний '+d3+' км)';
+    var htm='<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"><style>';
+    htm+='body{font-family:Arial,sans-serif;font-size:11pt;color:#1a1a1a;margin:2.5cm 2cm}';
+    htm+='.hdr{display:flex;justify-content:space-between;border-bottom:2px solid #d4a843;padding-bottom:20px;margin-bottom:30px}';
+    htm+='.hl{width:60%}.hr{width:35%;text-align:right;font-size:9pt;color:#666}';
+    htm+='.cn{font-size:18pt;font-weight:800;color:#0a1628}.cn span{color:#d4a843}';
+    htm+='.cd{font-size:8pt;color:#888;line-height:1.3}';
+    htm+='h1{font-size:16pt;font-weight:700;color:#0a1628;margin:0 0 16px 0}';htm+='table{width:100%;border-collapse:collapse;margin:16px 0}';htm+='th{text-align:left;padding:10px 12px;border-bottom:2px solid #d4a843;font-size:9pt;text-transform:uppercase;color:#666}';htm+='td{padding:10px 12px;border-bottom:1px solid #eee;font-size:11pt}';
+    htm+='.tot td{font-size:14pt;font-weight:800;color:#d4a843;border-top:2px solid #d4a843;border-bottom:none;padding-top:14px}';
+    htm+='.off{margin:24px 0;padding:24px;border:2px solid #d4a843;border-radius:12px;text-align:center}';
+    htm+='.off .pr{font-size:30pt;font-weight:900;color:#d4a843;margin:8px 0}';htm+='.off .lb{font-size:9pt;text-transform:uppercase;letter-spacing:2px;color:#666}';
+    htm+='.det{background:#f8f6f0;padding:16px 20px;border-radius:8px;border-left:4px solid #d4a843;margin:20px 0}';htm+='.det p{margin:4px 0;font-size:10pt;color:#444}';
+    htm+='.adv{background:#f0f4ff;padding:16px 20px;border-radius:8px;border-left:4px solid #3b82f6;margin:20px 0}';htm+='.adv h3{font-size:10pt;color:#3b82f6;text-transform:uppercase;margin:0 0 10px 0}';
+    htm+='ul{margin:4px 0;padding-left:18px;font-size:10pt;color:#555}li{margin:3px 0}';htm+='.ft{margin-top:40px;padding-top:20px;border-top:1px solid #ddd;font-size:8pt;color:#999;display:flex;justify-content:space-between}';
+    htm+='.bn{display:inline-block;padding:2px 10px;background:#fff3e0;color:#e65100;border-radius:4px;font-size:8pt;font-weight:700}';
+    htm+='</style></head><body>';
+    htm+='<div class="hdr"><div class="hl"><div class="cn"><span>БУЛЬДОГ</span></div><div class="cd">ООО «БУЛЬДОГ» · ОГРН 1177746503220 · ИНН 7702417768 / КПП 773301001<br>125466, г. Москва, ул. Юровская, 92, подвал пом. I, ком. 40, РМ 1г</div></div>';
+    htm+='<div class="hr"><strong>Исх. №'+num+'</strong> от '+dt+'<br>На №_________ от _________</div></div>';
+    htm+='<h1>Коммерческое предложение на перевозку</h1>';
+    htm+='<p style="font-size:10pt;color:#555;margin-bottom:16px;">Благодарим за обращение. Предлагаем сотрудничество:</p>';
+    htm+='<div class="off"><div class="lb">Стоимость перевозки (с НДС)</div><div class="pr">'+total+'</div><div class="lb" style="font-size:8pt;">НДС включён</div></div>';
+    htm+='<table><tr><th style="width:8%;">№</th><th style="width:52%;">Наименование</th><th style="width:15%;">Кол-во</th><th style="width:25%;">Сумма</th></tr>';
+    htm+='<tr><td>1</td><td><strong>Транспортные услуги</strong><br><span style="font-size:9pt;color:#666;">'+vt+' · '+la+' → '+ua+'</span>'+(neg?'<br><span class="bn">НЕГАБАРИТ</span>':'')+'</td><td>1 ед.</td><td><strong>'+total+'</strong></td></tr>';
+    htm+='<tr class="tot"><td colspan="3" style="text-align:right;">ИТОГО:</td><td>'+total+'</td></tr></table>';
+    htm+='<div class="det"><p><strong>Техника:</strong> '+vt+'</p><p><strong>Груз:</strong> '+w+' т · '+ln+'×'+wh+'×'+h+' м'+(neg?' · НЕГАБАРИТ':'')+'</p><p><strong>Маршрут:</strong> '+rt+'</p><p><strong>Оплата:</strong> предоплата / отсрочка</p><p><strong>Срок:</strong> 1-3 дня</p></div>';
+    htm+='<div class="adv"><h3>✅ Почему мы</h3><ul><li>Парк 50+ единиц</li><li>10 000+ перевозок</li><li>Полный пакет документов</li><li>Страхование груза</li></ul></div>';
+    htm+='<p style="font-size:10pt;color:#555;">С уважением,<br><strong>Команда ООО «БУЛЬДОГ»</strong><br>+7 (495) 222-62-60</p>';
+    htm+='<div class="ft"><div><strong>ООО «БУЛЬДОГ»</strong><br>ОГРН 1177746503220<br>ИНН 7702417768</div></div></body></html>';
+    var blob=new Blob(['\uFEFF'+htm],{type:'application/msword;charset=utf-8'});var url=URL.createObjectURL(blob);var a=document.createElement('a');a.href=url;a.download='КП_Бульдог_'+new Date().toISOString().slice(0,10)+'.doc';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);toast('✅ КП готов');
+}
+initMap();rendH();fltr('all');calc();
+</script>
+</body>
+</html>
